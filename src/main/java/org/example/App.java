@@ -3,8 +3,10 @@ package org.example;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonSyntaxException;
+import org.example.Console.Console;
+import org.example.Utils.AppPaths;
+import org.example.Utils.Logger;
 
-import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
@@ -15,14 +17,29 @@ public class App {
 
     public static final String CONFIG_FILE_NAME = "config.json";
 
+    public static final Console CONSOLE = new Console();
+    public static final Logger LOGGER = new Logger(true);
+    public static final AppPaths PATHS = new AppPaths();
+
     public static boolean GUI_ENABLED = true;  //True by default false if the parameter -nogui is provided
     public static boolean NEW_CONFIGURATION = false;  //Resets the application
     public static boolean SAVE_PASSWORDS = false;
 
+    public static volatile boolean running = true;
+
     public static void main( String[] args ) {
         parseParams(args);
-        if (GUI_ENABLED) {System.out.println("Gui not implemented yet");}
+        if (GUI_ENABLED) {LOGGER.log("Gui not implemented \"-nogui\" option to silence ", Logger.LogSeverity.WARN);}
 
+        CONSOLE.setScanState(true);
+
+        LOGGER.log("Test error", Logger.LogSeverity.ERROR);
+        LOGGER.log("Test warning", Logger.LogSeverity.WARN);
+        LOGGER.log("Test message");
+
+        while (running) {
+            Thread.onSpinWait();
+        }
     }
 
     private static void parseParams(String[] args) {
@@ -40,59 +57,9 @@ public class App {
         }
     }
 
-    private static void parseJson() {
-        Gson gson = new Gson();
-
-        if (!Files.exists(Pathes.jsonFile)) {  //If configuration file does not exist
-            try {
-                Files.createFile(Pathes.jsonFile);
-                Files.write(Pathes.jsonFile, "{}".getBytes());
-            } catch (IOException e) {
-                throw new RuntimeException(e);
-            }
-
-
-        }
-
-        try {
-            JsonData data = gson.fromJson(Files.readString(Pathes.jsonFile), JsonData.class);
-        } catch (JsonSyntaxException e) {
-            "e".hashCode();
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
-
-    }
-
-    public class Pathes {
-        public static Path appFile;
-        public static Path mainFolder;
-        public static Path jsonFile;
-
-        static {
-            try {
-
-                appFile = Path.of(App.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-                mainFolder = appFile.getParent();
-                jsonFile = mainFolder.resolve(App.CONFIG_FILE_NAME);
-
-            } catch (URISyntaxException e) {
-                throw new RuntimeException(e);
-            }
-        }
+    public static void stopApp() {
+        running = false;
+        CONSOLE.setScanState(false);
     }
 }
 
-class JsonData {
-    public String deviceName;
-    public String port;
-    public String password;
-    public List<Device> registeredDevices;
-}
-
-class Device {
-    public String deviceName;
-    public String devicePassword;
-    public int devicePort;
-    public String deviceAddress;
-}
